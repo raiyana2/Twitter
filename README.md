@@ -3,9 +3,10 @@
 
 # CMPUT 291 Mini Project 1 -Fall 2024
 Group member names and ccids (3-4 members)  
-  ccid1, name1  
-  ccid2, name2  
-  ccid3, name2  
+Faiaz Bin Nesar, faiazbin
+Utsha Samanta, usamanta
+Sydney Smythe, ssmythe
+Raiyana Rahman, raiyana2
 
 # Group work break-down strategy
 Please add
