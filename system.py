@@ -20,19 +20,19 @@ def loginOrRegister():
     print('\nWelcome to Twitter (formerly X). Would you like to Sign In [sign in], Reigster [register], or Exit [exit]?')
     while(1):  
         openProgramChoice = input('> ').lower()
-        match openProgramChoice:
-            case 'sign in':
-                signIn()
-                break
-            case 'register':
-                register()
-                break
-            case 'exit':
-                print('exiting program...')
-                sys.exit(0)
-                break
-            case _:
-                print('invalid input. Would you like to Sign In [sign in], Reigster [register], or Exit [exit]?')
+        if(openProgramChoice == 'sign in'):
+            signIn()
+            break
+        elif(openProgramChoice == 'register'):
+            register()
+            break
+        elif(openProgramChoice == 'exit'):
+            print('exiting program...')
+            sys.exit(0)
+            break
+        else:
+            print('invalid input. Would you like to Sign In [sign in], Reigster [register], or Exit [exit]?')
+
     homeScreen()
     return
 
@@ -136,35 +136,33 @@ def homeScreen():
     while(1):
         print("Options: search for tweets or users [search], compose a tweet [tweet], list followers [followers], logout [logout]")
         userInput = input("> ").lower()
-        match userInput:
-            # if the user chooses the search option, let them decide between searching tweets and users
-            case 'search':
-                print('Would you like to search Tweets [tweets] or Users [users]?')
+        if(userInput == 'search'):
+            print('Would you like to search Tweets [tweets] or Users [users]?')
+            while(1):
                 searchMode = input("> ").lower()
-                while(1):
-                    match searchMode:
-                        case 'tweets':
-                            searchTweets()
-                            break
-                        case 'users':
-                            searchUsers()
-                            break
-                        case _:
-                            print('invalid search mode')
-                break
-            case 'tweet':
-                composeTweet()
-                break
-            case 'followers':
-                listFollowers()
-                break
-            case 'logout':
-                print('logging out...')
-                loggedInUser = None
-                loginOrRegister()
-                break
-            case _:
-                print('invalid option')
+                if(searchMode == 'tweets'):
+                    searchTweets()
+                    break
+                elif(searchMode == 'users'):
+                    searchUsers()
+                    break
+                else:
+                    print('invalid search mode')
+            break
+        elif(userInput == 'tweet'):
+            composeTweet()
+            break
+        elif(userInput == 'followers'):
+            listFollowers()
+            break
+        elif(userInput == 'logout'):
+            print('logging out...')
+            loggedInUser = None
+            loginOrRegister()
+            break
+        else:
+            print('invalid option')
+        
     return
 
 def searchTweets():
@@ -191,7 +189,7 @@ def listFollowers():
 def main():
     global connection, c
     path = sys.argv[1]  # takes file name from command line arguments
-    #path = './prj-sample.db'  # use this if you dont wanna pass something through each time you run the program. otherwise, comment it out pls!
+    # path = './prj-sample.db'  # use this if you dont wanna pass something through each time you run the program. otherwise, comment it out pls!
     connect(path)
     loginOrRegister()
 
