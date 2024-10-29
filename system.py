@@ -1,5 +1,6 @@
 import sqlite3
 import sys
+import getpass
 
 connection = None
 c = None
@@ -52,7 +53,8 @@ def signIn():
             
     # enter and check password
     while(1):
-        passID = input('Please enter your password (case-sensitive): ')
+        #passID = input('Please enter your password (case-sensitive): ')
+        passID = getpass.getpass(prompt='Please enter your password (case-sensitive): ', stream=None)
         c.execute("SELECT * FROM users WHERE usr = ? AND pwd = ?;", (userID, passID))
         userInfo = c.fetchall()
         if(userInfo):
@@ -189,7 +191,7 @@ def listFollowers():
 def main():
     global connection, c
     path = sys.argv[1]  # takes file name from command line arguments
-    # path = './prj-sample.db'  # use this if you dont wanna pass something through each time you run the program. otherwise, comment it out pls!
+    #path = './prj-sample.db'  # use this if you dont wanna pass something through each time you run the program. otherwise, comment it out pls!
     connect(path)
     loginOrRegister()
 
