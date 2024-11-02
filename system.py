@@ -123,7 +123,7 @@ def register():
     # add to database
     c.execute("INSERT INTO users(usr,name,email,phone,pwd) VALUES (?,?,?,?,?);",(newUserID,newUserName,newUserEmail,newUserPhoneNumber,newUserPassword))
     connection.commit()
-    loggedInUser = newUserID
+    loggedInUser = str(newUserID)
     return
 
 # you get redirected here after logging in or registering
@@ -194,7 +194,7 @@ def main():
         print("Please enter the desired database file path when starting the program. Exiting...")
         sys.exit(0)
     path = sys.argv[1]  # takes file name from command line arguments
-    #path = './prj-sample.db'  # use this if you dont wanna pass something through each time you run the program. otherwise, comment it out pls!
+    # path = './prj-sample.db'  # use this if you dont wanna pass something through each time you run the program. otherwise, comment it out pls!
     connect(path)
     
     # makes sure the table works by trying a query
