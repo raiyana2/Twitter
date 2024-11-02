@@ -191,14 +191,12 @@ def listFollowers():
 
 def main():
     global connection, c
-    # if(len(sys.argv) != 2):
-    #     print("Please enter the desired database file path when starting the program. Exiting...")
-    #     sys.exit(0)
-    # path = sys.argv[1]  # takes file name from command line arguments
-    path = './prj-sample.db'  # use this if you dont wanna pass something through each time you run the program. otherwise, comment it out pls!
+    if(len(sys.argv) != 2):
+        print("Please enter the desired database file path when starting the program. Exiting...")
+        sys.exit(0)
+    path = sys.argv[1]  # takes file name from command line arguments
+    #path = './prj-sample.db'  # use this if you dont wanna pass something through each time you run the program. otherwise, comment it out pls!
     connect(path)
-    c.execute("DELETE FROM users WHERE usr = 6;")
-    connection.commit()
     # makes sure the table works by trying a query
     try:
         c.execute("SELECT * FROM users WHERE usr = -1;")
