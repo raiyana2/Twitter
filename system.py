@@ -44,7 +44,7 @@ def signIn():
     # enter and check username
     while(1):
         userID = input('Please enter your user ID: ')
-        c.execute("SELECT * FROM users WHERE usr = ?;",userID)
+        c.execute("SELECT * FROM users WHERE usr = ?;",(userID,))
         userInfo = c.fetchall()
         if(userInfo):
             break
@@ -67,7 +67,12 @@ def signIn():
 # allows the user to input a name, email, and phone number. then the program makes a unique id and places them in the users database
 def register():
     global connection, c, loggedInUser
-    newUserName = input('Please enter your preferred name: ')
+    while(1):
+        newUserName = input('Please enter your preferred name: ')
+        if(newUserName != ''):
+            break
+        print("Name cannot be empty.")
+    
     newUserEmail = None
     newUserPhoneNumber = None
     # get email
@@ -191,11 +196,11 @@ def listFollowers():
 
 def main():
     global connection, c
-    if(len(sys.argv) != 2):
-        print("Please enter the desired database file path when starting the program. Exiting...")
-        sys.exit(0)
-    path = sys.argv[1]  # takes file name from command line arguments
-    #path = './prj-sample.db'  # use this if you dont wanna pass something through each time you run the program. otherwise, comment it out pls!
+    # if(len(sys.argv) != 2):
+    #     print("Please enter the desired database file path when starting the program. Exiting...")
+    #     sys.exit(0)
+    # path = sys.argv[1]  # takes file name from command line arguments
+    path = './prj-sample.db'  # use this if you dont wanna pass something through each time you run the program. otherwise, comment it out pls!
     connect(path)
     # makes sure the table works by trying a query
     try:
