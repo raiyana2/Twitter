@@ -1,6 +1,8 @@
 import sqlite3
 import sys
 import getpass
+import uuid
+import time
 
 connection = None
 c = None
@@ -183,10 +185,53 @@ def searchUsers():
     print('\nThis is the search users function.')
     return
 
-def composeTweet():
+def composeTweet(replyTo = None):
     global connection, c, loggedInUser
-    print('\nThis is the compose tweet function.')
-    return
+
+    print("Enter your tweet. Do no repeat hashtags.")
+    invalidTweet = True
+    tweet = ""
+    hashtags = []
+
+    while invalidTweet:
+        tweet = input("> ")
+ 
+        if tweet.strip() == "":
+            print("Invalid tweet. Tweet cannot be empty")
+        elif '#' in tweet:
+            wordsList = tweet.split()
+            hashtags = [word for word in wordsList if word.startswith("#") and word[1:] != ""]
+            repeatedHashtag = checkRepeatedHashtags(hashtags)
+
+            if repeatedHashtag:
+                print("Invalid tweet. Tweet cannot repeat hashtag")
+            else:
+                invalidTweet = False
+        else:
+            invalidTweet = False
+
+
+    tid = str(uuid.uuid4())
+    currentDate = time.strftime("%Y-%m-%d")
+    currentTime = time.strftime("%H:%M:%S")
+
+    c.execute("INSERT INTO tweets VALUES (?,?,?,?,?,?);", (tid, loggedInUser, tweet, currentDate, currentTime, replyTo))
+    if (hashtags != []):
+        for tag in hashtags:
+            c.execute("INSERT INTO hashtag_mentions VALUES (?,?);", (tid, tag))
+
+    print(f"Tweeted successfully: {tweet}")
+    connection.commit()
+    homeScreen()
+
+def checkRepeatedHashtags(tagList):
+    tagSet = set()
+    for tag in tagList:
+        if tag.lower() in tagSet:
+            return True
+        else:
+            tagSet.add(tag)
+    return False
 
 def listFollowers():
     global connection, c, loggedInUser
