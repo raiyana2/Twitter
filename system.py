@@ -180,10 +180,115 @@ def searchTweets():
     print('\nThis is the search tweets function.')
     return
 
-def searchUsers():
+########## Faiaz's Part #############
+def showUserDetails(user_id):
     global connection, c, loggedInUser
-    print('\nThis is the search users function.')
-    return
+
+    # Query to get the selected user's details
+    details_query = """
+        SELECT 
+            u.name, 
+            (SELECT COUNT(*) FROM tweets WHERE writer_id = u.usr) AS tweet_count,
+            (SELECT COUNT(*) FROM follows WHERE flwer = u.usr) AS following_count,
+            (SELECT COUNT(*) FROM follows WHERE flwee = u.usr) AS followers_count
+        FROM 
+            users u
+        WHERE 
+            u.usr = ?;
+    """
+
+    # Query to get the selected user's 3 most recent tweets
+    tweets_query = """
+        SELECT 
+            text, tdate, ttime 
+        FROM 
+            tweets 
+        WHERE 
+            writer_id = ?
+        ORDER BY 
+            tdate DESC, ttime DESC
+        LIMIT 3;
+    """
+
+    # Execute the details query
+    c.execute(details_query, (user_id,))
+    user_details = c.fetchone()
+
+    if user_details:
+        print(f"\nUser: {user_details[0]}")
+        print(f"Number of Tweets: {user_details[1]}")
+        print(f"Following: {user_details[2]}")
+        print(f"Followers: {user_details[3]}")
+
+        # Execute the recent tweets query
+        c.execute(tweets_query, (user_id,))
+        recent_tweets = c.fetchall()
+
+        print("\nRecent Tweets:")
+        for tweet in recent_tweets:
+            print(f"- {tweet[0]} (Date: {tweet[1]}, Time: {tweet[2]})")
+
+        # Option to follow the user or see more tweets
+        print("\nOptions:")
+        print("1. Type 'follow' to follow this user.")
+        print("2. Type 'more' to see more tweets.")
+        print("3. Type 'back' to return to search results.")
+
+        choice = input("Choose an option: ").strip().lower()
+
+        if choice == 'follow':
+            followUser(loggedInUser, user_id)
+        elif choice == 'more':
+            showMoreTweets(user_id)
+        elif choice == 'back':
+            return
+        else:
+            print("Invalid option.")
+
+    else:
+        print("User not found.")
+
+
+def followUser(follower_id, followee_id):
+    global connection, c
+    try:
+        # Insert the follow record
+        follow_query = """
+            INSERT INTO follows (flwer, flwee, start_date)
+            VALUES (?, ?, DATE('now'));
+        """
+        c.execute(follow_query, (follower_id, followee_id))
+        connection.commit()
+        print("You are now following this user.")
+    except sqlite3.IntegrityError:
+        print("You are already following this user.")
+
+
+def showMoreTweets(user_id):
+    global connection, c
+
+    # Query to fetch more tweets beyond the initial 3
+    tweets_query = """
+        SELECT 
+            text, tdate, ttime 
+        FROM 
+            tweets 
+        WHERE 
+            writer_id = ?
+        ORDER BY 
+            tdate DESC, ttime DESC
+        LIMIT 10 OFFSET 3;  # Starts from the 4th tweet
+    """
+
+    c.execute(tweets_query, (user_id,))
+    more_tweets = c.fetchall()
+
+    print("\nMore Tweets:")
+    for tweet in more_tweets:
+        print(f"- {tweet[0]} (Date: {tweet[1]}, Time: {tweet[2]})")
+    print()
+
+###########################################
 
 def composeTweet(replyTo = None):
     global connection, c, loggedInUser
