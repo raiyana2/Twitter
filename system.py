@@ -181,6 +181,73 @@ def searchTweets():
     return
 
 ########## Faiaz's Part #############
+
+def searchUsers():
+    global connection, c, loggedInUser
+    print('Search Users')
+
+    search_term = input("Enter a keyword to search for users: ").strip()
+    page = 1  # Start at the first page
+    per_page = 5  # Number of users to display per page
+
+    while True:
+        # Calculate offset for pagination
+        offset = (page - 1) * per_page
+
+        # SQL query to find matching users, sorted by name length
+        query = """
+            SELECT 
+                u.usr, 
+                u.name, 
+                u.email, 
+                LENGTH(u.name) AS name_length
+            FROM 
+                users u
+            WHERE 
+                LOWER(u.name) LIKE LOWER(?)
+            ORDER BY 
+                (u.name = ?) DESC, name_length ASC
+            LIMIT ? OFFSET ?;
+        """
+
+        # Execute the query with parameters for exact match prioritization and pagination
+        c.execute(query, (f"%{search_term}%", search_term, per_page, offset))
+        results = c.fetchall()
+        print(results)
+
+        if not results:
+            print("No users found matching the search term.")
+            return
+
+        # Display the paginated search results
+        print("\nMatching Users:")
+        for i, user in enumerate(results):
+            print(f"{i + 1}. ID: {user[0]}, Name: {user[1]}, Email: {user[2]}")
+
+        # Option to select a user or load more results
+        print("\nOptions:")
+        print("1. Enter a number to select a user for more information.")
+        if len(results) == per_page:
+            print("2. Type 'next' to see more users.")
+        print("3. Type 'exit' to return to the main menu.")
+
+        choice = input("Choose an option: ").strip()
+
+        if choice.isdigit() and 1 <= int(choice) <= len(results):
+            # Show more information about the selected user
+            selected_user = results[int(choice) - 1]
+            showUserDetails(selected_user[0])  # Pass the selected user's ID
+            
+        elif choice.lower() == 'next' and len(results) == per_page:
+            page += 1
+        elif choice.lower() == 'exit':
+            break
+        else:
+            print("Invalid option. Please try again.")
+
+    return
+
+
 def showUserDetails(user_id):
     global connection, c, loggedInUser
 
