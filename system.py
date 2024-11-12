@@ -137,7 +137,7 @@ def register():
 # you get redirected here after logging in or registering
 def homeScreen():
     global connection, c, loggedInUser
-    c.execute("SELECT * FROM users WHERE usr = ?;",loggedInUser)
+    c.execute("SELECT * FROM users WHERE usr = ?;",loggedInUser,)   #Added a comma after loggedInUser to make it a single-value tuple.  # c.execute() expects the second parameter to be a tuple when using a single value
     currentUserInfo = c.fetchall()[0]  # the tuple of the logged in user's info
     
     print(f"\nWelcome to your home screen, {currentUserInfo[1]}!")
