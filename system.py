@@ -175,11 +175,141 @@ def homeScreen():
         
     return
 
-def searchTweets():
+def searchTweets():  ####Raiyana's Part#### 
     global connection, c, loggedInUser
-    print('\nThis is the search tweets function.')
-    return
+    # Get keywords from user
+    print("\nEnter keywords to search (separate multiple keywords with spaces):")  ## Get input and remove leading/trailing spaces
+    keywords_input = input("> ").strip()   # Split input into list of words
+    
+    keywords = keywords_input.split()
+    
+    if not keywords: #if no keywords entered
+        print("No keywords entered.")
+        return
+        
+    # Separate hashtag and regular keywords
+    hashtag_keywords = [k[1:] for k in keywords if k.startswith('#')]
+    text_keywords = [k for k in keywords if not k.startswith('#')]
+    
+    
+    query = """
+    SELECT DISTINCT t.tid, t.writer_id, u.name, t.text, t.tdate, t.ttime
+    FROM tweets t
+    JOIN users u ON t.writer_id = u.usr
+    LEFT JOIN hashtag_mentions h ON t.tid = h.tid
+    WHERE 1=0
+    """
+    
+    query_params = []
+    
+    # Add hashtag conditions
+    if hashtag_keywords:
+        hashtag_conditions = " OR ".join(["h.term = ?" for _ in hashtag_keywords])
+        query += f" OR ({hashtag_conditions})"
+        query_params.extend(["#" + k for k in hashtag_keywords])
+    
+    # Add text search conditions
+    if text_keywords:
+        text_conditions = " OR ".join(["t.text LIKE ?" for _ in text_keywords])
+        query += f" OR ({text_conditions})"
+        query_params.extend(['%' + k + '%' for k in text_keywords])
+    
+    query += " ORDER BY t.tdate DESC, t.ttime DESC"
+    
+    c.execute(query, tuple(query_params))
+    all_results = c.fetchall()
+    
+    if not all_results:
+        print("No tweets found matching your search.")
+        return
+    
+    # Display results 5 at a time
+    start_idx = 0
+    while start_idx < len(all_results):
+        current_results = all_results[start_idx:start_idx + 5]
+        
+        print("\nMatching tweets:")
+        for i, (tid, writer_id, writer_name, text, date, time) in enumerate(current_results, 1):
+            print(f"\n{i}. By {writer_name} on {date} at {time}")
+            print(f"   {text}")
+        
+        # Show options
+        print("\nOptions:")
+        if start_idx + 5 < len(all_results):
+            print("- Enter a number (1-5) to select a tweet")
+            print("- Type 'more' to see more results")
+            print("- Type 'back' to return to home screen")
+        else:
+            print("- Enter a number (1-5) to select a tweet")
+            print("- Type 'back' to return to home screen")
+            
+        choice = input("> ").lower()
+        
+        if choice == 'more' and start_idx + 5 < len(all_results):
+            start_idx += 5
+            continue
+        elif choice == 'back':
+            return
+        elif choice.isdigit() and 1 <= int(choice) <= len(current_results):
+            selected_tweet = current_results[int(choice) - 1]
+            showTweetDetails(selected_tweet[0])  # Pass tweet ID
+            return
+        else:
+            print("Invalid choice.")
+            return
 
+def showTweetDetails(tweet_id):
+    global connection, c, loggedInUser
+    
+    # Get tweet details
+    tweet_query = """
+    SELECT t.tid, t.writer_id, u.name, t.text, t.tdate, t.ttime,
+           (SELECT COUNT(*) FROM tweets WHERE replyto = t.tid) as reply_count,
+           (SELECT COUNT(*) FROM retweets WHERE tid = t.tid) as retweet_count
+    FROM tweets t
+    JOIN users u ON t.writer_id = u.usr
+    WHERE t.tid = ?
+    """
+    
+    c.execute(tweet_query, (tweet_id,))
+    tweet_details = c.fetchone()
+    
+    if tweet_details:
+        tid, writer_id, name, text, date, time, replies, retweets = tweet_details
+        
+        print(f"\nTweet by {name} on {date} at {time}")
+        print(f"Text: {text}")
+        print(f"Replies: {replies}")
+        print(f"Retweets: {retweets}")
+        
+        print("\nOptions:")
+        print("1. Reply to this tweet")
+        print("2. Retweet this tweet")
+        print("3. Back to search results")
+        
+        choice = input("> ").lower()
+        
+        if choice == '1':
+            composeTweet(replyTo=tid)
+        elif choice == '2':
+            retweet(tid)
+        elif choice == '3':
+            return
+        else:
+            print("Invalid choice.")
+            return
+
+def retweet(tweet_id):
+    global connection, c, loggedInUser
+    
+    try:
+        # Insert into retweets table
+        c.execute("INSERT INTO retweets (usr, tid, rdate) VALUES (?, ?, DATE('now'));",
+                 (loggedInUser, tweet_id))
+        connection.commit()
+        print("Tweet has been retweeted successfully!")
+    except sqlite3.IntegrityError:
+        print("You have already retweeted this tweet.")
 ########## Faiaz's Part #############
 def showUserDetails(user_id):
     global connection, c, loggedInUser
