@@ -47,9 +47,9 @@ def signIn():
     while(1):
         userID = input('Please enter your user ID: ')
         c.execute("SELECT * FROM users WHERE usr = ?;",(userID,))
-        userInfo = c.fetchall()
-        if(userInfo):
-            break
+        userInfo = c.fetchall()     
+        if(userInfo):               # This checks if userInfo is not empty
+            break                   # Valid user found, exit loop
         else:
             print('User ID not found.')
             
