@@ -258,7 +258,8 @@ def searchTweets():  ##Raiyana##
         # Display results
         print("\nMatching tweets:")
         for i, (tid, writer_id, writer_name, text, date, time) in enumerate(current_results, 1):
-            print(f"\n{i}. By {writer_name} on {date} at {time}")
+            print(f"\n{i}. Tweet ID: {tid}")
+            print(f"   By {writer_name} on {date} at {time}")
             print(f"   {text}")
         
         # Show options
@@ -307,13 +308,14 @@ def showTweetDetails(tweet_id):  #Raiyana##
         tid, writer_id, name, text, date, time, replies, retweets = tweet_details
         
         # Display tweet information
-        print(f"\nTweet by {name} on {date} at {time}")
+        print(f"\nTweet ID: {tid}")
+        print(f"Tweet by {name} on {date} at {time}")
         print(f"Text: {text}")
         print(f"Replies: {replies}")
         print(f"Retweets: {retweets}")
         
         while True:  # Loop for user actions
-            print("\nOptions:")
+            print("\nOptions: (Choose a number)")
             print("1. Reply to this tweet")
             print("2. Retweet this tweet")
             print("3. Back to search results")
