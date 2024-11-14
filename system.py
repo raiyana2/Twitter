@@ -506,16 +506,6 @@ def retweet(tweet_id):
             print("This tweet has been marked as spam because you tried to retweet it again.")
             return
 
-        # Check for potential spam (3 or more retweets in a day)
-        current_date = time.strftime("%Y-%m-%d")
-        c.execute("""
-            SELECT COUNT(*) 
-            FROM retweets 
-            WHERE retweeter_id = ? AND rdate = ?
-        """, (loggedInUser, current_date))
-        
-        daily_retweets = c.fetchone()[0]
-        is_spam = 1 if daily_retweets >= 2 else 0
         
         # Get the original tweet details
         c.execute("""
