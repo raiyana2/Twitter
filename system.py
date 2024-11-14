@@ -64,6 +64,8 @@ def signIn():
         else:
             print('Incorrect password.')
     loggedInUser = userID
+    showFollowedTweets()
+    
     return
           
 # allows the user to input a name, email, and phone number. then the program makes a unique id and places them in the users database
@@ -144,9 +146,14 @@ def homeScreen():
     
     # get user input and call associated functions
     while(1):
-        print("Options: search for tweets or users [search], compose a tweet [tweet], list followers [followers], logout [logout]")
+        showFollowedTweets()
+        print(f"\nWelcome to your home screen, {currentUserInfo[1]}!")
+        print("Options: see more tweets [more], search for tweets or users [search], compose a tweet [tweet], list followers [followers], logout [logout]")
         userInput = input("> ").lower()
-        if(userInput == 'search'):
+        if userInput == 'more':
+            showMoreTweetsInFeed()  # New function to handle pagination
+            continue
+        elif(userInput == 'search'):
             print('Would you like to search Tweets [tweets] or Users [users]?')
             while(1):
                 searchMode = input("> ").lower()
@@ -175,34 +182,172 @@ def homeScreen():
         
     return
 
-def searchTweets():  ##Raiyana##
+
+####Raiyana####
+def showMoreTweetsInFeed():
     global connection, c, loggedInUser
-    print("\nEnter keywords to search (separate multiple keywords with spaces):")
-    keywords_input = input("> ").strip()
-    keywords = keywords_input.split()
-    if not keywords:
-        print("No keywords entered.")
-        return
     
+    query = ''' 
+    SELECT DISTINCT t.tid,        -- Tweet ID
+           t.writer_id,          -- ID of original tweet author
+           u1.name,              -- Name of original tweet author
+           t.text,               -- Content of the tweet
+           t.tdate,              -- Date of original tweet
+           t.ttime,              -- Time of original tweet
+           r.retweeter_id,       -- ID of person who retweeted (NULL for direct tweets)
+           u2.name,              -- Name of person who retweeted (NULL for direct tweets)
+           r.rdate               -- Date of retweet (NULL for direct tweets)
+    FROM tweets t
+    JOIN users u1 ON t.writer_id = u1.usr
+    LEFT JOIN retweets r ON t.tid = r.tid
+    LEFT JOIN users u2 ON r.retweeter_id = u2.usr
+    WHERE t.writer_id IN (SELECT flwee FROM follows WHERE flwer = ?)
+       OR r.retweeter_id IN (SELECT flwee FROM follows WHERE flwer = ?)
+    ORDER BY 
+        CASE WHEN r.rdate IS NOT NULL THEN r.rdate ELSE t.tdate END DESC,
+        t.ttime DESC
+    LIMIT 5 OFFSET ?;
+    '''
     
-    all_results = []
+    startPosition = 5  # Start from the 6th tweet since the first 5 were shown
+    while True:
+        currentResults = c.execute(query, (loggedInUser, loggedInUser, startPosition)).fetchall()
         
-    # Search for each keyword
-    for keyword in keywords:
+        if not currentResults:
+            print("No more tweets to show.")
+            return
+        
+        # Display results
+        print("\nMore tweets:")
+        for i, (tid, writer_id, original_name, text, tweet_date, tweet_time,
+               retweeter_id, retweeter_name, retweet_date) in enumerate(currentResults, startPosition + 1):
+            print(f"\n{i}. Tweet ID: {tid}")
+            if retweeter_id:
+                print(f"   Originally by {original_name}")
+                print(f"   Retweeted by {retweeter_name} on {retweet_date}")
+            else:
+                print(f"   By {original_name} on {tweet_date} at {tweet_time}")
+            print(f"   {text}")
+        
+        # Show options
+        print("\nOptions:")
+        if len(currentResults) == 5:
+            print("- Enter a number to select a tweet")
+            print("- Type 'more' to see more tweets")
+            print("- Type 'back' to return to menu")
+        else:
+            print("- Enter a number to select a tweet")
+            print("- Type 'back' to return to menu")
+        
+        choice = input("> ").lower()
+        
+        if choice == 'more' and len(currentResults) == 5:
+            startPosition += 5
+            continue
+        elif choice == 'back':
+            return
+        elif choice.isdigit():
+            tweet_num = int(choice)
+            if startPosition < tweet_num <= startPosition + len(currentResults):
+                selected_tweet = currentResults[tweet_num - startPosition - 1]
+                showTweetDetails(selected_tweet[0])  # Pass tweet ID
+                continue
+            else:
+                print("Invalid tweet number.")
+        else:
+            print("Invalid choice.")
+
+
+
+
+#####Raiyana#######
+def showFollowedTweets():   
+    global connection, c, loggedInUser
+    
+    query = ''' 
+    SELECT DISTINCT t.tid,        -- Tweet ID
+           t.writer_id,          -- ID of original tweet author
+           u1.name,              -- Name of original tweet author
+           t.text,               -- Content of the tweet
+           t.tdate,              -- Date of original tweet
+           t.ttime,              -- Time of original tweet
+           r.retweeter_id,       -- ID of person who retweeted (NULL for direct tweets)
+           u2.name,              -- Name of person who retweeted (NULL for direct tweets)
+           r.rdate               -- Date of retweet (NULL for direct tweets)
+    FROM tweets t
+    JOIN users u1 ON t.writer_id = u1.usr
+    LEFT JOIN retweets r ON t.tid = r.tid
+    LEFT JOIN users u2 ON r.retweeter_id = u2.usr
+    WHERE t.writer_id IN (SELECT flwee FROM follows WHERE flwer = ?)
+       OR r.retweeter_id IN (SELECT flwee FROM follows WHERE flwer = ?)
+    ORDER BY 
+        CASE WHEN r.rdate IS NOT NULL THEN r.rdate ELSE t.tdate END DESC,
+        t.ttime DESC;
+    '''
+    
+    # Execute the query and handle results
+    allResults = c.execute(query, (loggedInUser, loggedInUser)).fetchall()
+    
+    if not allResults:
+        print("No tweets in your feed.")
+        return
+        
+    # Display first 5 tweets
+    print("\nYour feed:")
+    for i, (tid, writer_id, original_name, text, tweet_date, tweet_time,
+           retweeter_id, retweeter_name, retweet_date) in enumerate(allResults[:5], 1):
+        print(f"\n{i}. Tweet ID: {tid}")
+        if retweeter_id:
+            print(f"   Originally by {original_name}")
+            print(f"   Retweeted by {retweeter_name} on {retweet_date}")
+        else:
+            print(f"   By {original_name} on {tweet_date} at {tweet_time}")
+        print(f"   {text}")
+    
+    if len(allResults) > 5:
+        print("\nThere are more tweets available.")
+
+
+
+ ####Raiyana####
+def searchTweets(): 
+    global connection, c, loggedInUser
+    #the while loop Keeps prompting for new searches if no matches are founds
+    while True:
+        print("\nEnter keywords to search (separate multiple keywords with spaces):")
+        print("Or type 'back' to return to home screen:")
+
+        keywords_input = input("> ").strip()
+
+        if keywords_input.lower() == 'back':
+            homeScreen() # This will show the updated feed after the user returns from the search results
+            
+        keywords = keywords_input.split()
+        if not keywords:
+            print("No keywords entered.")
+            continue
+    
+    
+        allResults = []
+        
+        # Search for each keyword
+        for keyword in keywords:
             if keyword.startswith('#'):
                 # Hashtag search
                 c.execute("""
                     SELECT DISTINCT t.tid, t.writer_id, u.name, t.text, t.tdate, t.ttime
                     FROM tweets t
-                    JOIN users u ON t.writer_id = u.usr
-                    JOIN hashtag_mentions hm ON t.tid = hm.tid
-                    WHERE hm.term = ?
+                    JOIN users u 
+                          ON t.writer_id = u.usr
+                    JOIN hashtag_mentions hm 
+                          ON t.tid = hm.tid
+                    WHERE LOWER(hm.term) = LOWER(?)
                     ORDER BY t.tdate DESC, t.ttime DESC
                 """, (keyword,))  # Use the full hashtag including #
             else:
                 # Word search
                 c.execute("""
-                    SELECT DISTINCT t.tid, t.writer_id, u.name, t.text, t.tdate, t.ttime
+                SELECT DISTINCT t.tid, t.writer_id, u.name, t.text, t.tdate, t.ttime
                 FROM tweets t
                 JOIN users u ON t.writer_id = u.usr
                 LEFT JOIN hashtag_mentions hm ON t.tid = hm.tid
@@ -212,9 +357,9 @@ def searchTweets():  ##Raiyana##
                         t.text LIKE ? || ' %' OR            -- matches word at start
                         t.text LIKE '% ' || ? OR            -- matches word at end
                         t.text = ?                          -- matches exact text
-                    ) AND ? NOT LIKE '#%'
+                    ) AND LOWER(?) NOT LIKE '#%'
                 )
-                OR (hm.term = ? AND ? LIKE '#%')
+                OR (LOWER(hm.term) = LOWER(?) AND LOWER(?) LIKE '#%')
             """, (
                     keyword, keyword, keyword, keyword, keyword,
                     keyword[1:] if keyword.startswith('#') else keyword, 
@@ -224,70 +369,71 @@ def searchTweets():  ##Raiyana##
             # if the keyword begins with a # (indicating it’s a hashtag). 
             # If so, it removes the # (keyword[1:]) so that it can match terms in the hashtag_mentions table.
             results = c.fetchall()   #fetches all the results from the query
-            all_results.extend(results) #adds the results to the all_results list
+            allResults.extend(results) #adds the results to the allResults list
 
-    if not all_results:
-        print("No tweets found matching your search.")
-        homeScreen()
-        return
+        if not allResults:
+            print("No tweets found matching your search.")
+            continue
         
         # Remove duplicates and sort by date and time
         # Remove duplicates by using a set to track tweet IDs and only add unique ones
-    unique_results = []
-    seen_tweet_ids = set()
+        uniqueResults = []
+        seenTweetIds = set()
 
-    for result in all_results:
-            if result[0] not in seen_tweet_ids:
-                unique_results.append(result)
-                seen_tweet_ids.add(result[0])
+        for result in allResults:
+            if result[0] not in seenTweetIds:
+                uniqueResults.append(result)
+                seenTweetIds.add(result[0])
 
-    # Sort results by date and time in descending order
-    unique_results.sort(key=lambda x: (x[4], x[5]), reverse=True) #sort the unique_results by the date (index 4) and time (index 5) fields, in descending order.
+        # Sort results by date and time in descending order
+            uniqueResults.sort(key=lambda x: (x[4], x[5]), reverse=True) #sort the uniqueResults by the date (index 4) and time (index 5) fields, in descending order.
 
        
-    start_position = 0
-    while True:
-        # Get current page of results
-        current_results = unique_results[start_position:start_position + 5]
+        startPosition = 0
+        while True:     ## Inner loop for displaying results
+            # Get current page of results
+            currentResults = uniqueResults[startPosition:startPosition + 5]
             
-        if not current_results: #Checks if there are no results left to show.
-            print("No more tweets to show.")
-            start_position = 0
-            continue
+            if not currentResults: #Checks if there are no results left to show.
+                print("No more tweets to show.")
+                break
+                # startPosition = 0
+                # continue
           
-        # Display results
-        print("\nMatching tweets:")
-        for i, (tid, writer_id, writer_name, text, date, time) in enumerate(current_results, 1):
-            print(f"\n{i}. By {writer_name} on {date} at {time}")
-            print(f"   {text}")
+             # Display results
+            print("\nMatching tweets:")
+            for i, (tid, writer_id, writer_name, text, date, time) in enumerate(currentResults, 1):
+                print(f"\n{i}. Tweet ID: {tid}")  # Added Tweet ID to display
+                print(f"   By {writer_name} on {date} at {time}")
+                print(f"   {text}")
         
         # Show options
-        print("\nOptions:")
-        if start_position + 5 < len(unique_results):
-            print("- Enter a number (1-5) to select a tweet")
-            print("- Type 'more' to see more results")
-            print("- Type 'back' to return to home screen")
-        else:
-            print("- Enter a number (1-5) to select a tweet")
-            print("- Type 'back' to return to home screen")
+            print("\nOptions:")
+            if startPosition + 5 < len(uniqueResults):
+                print("- Enter a number (1-5) to select a tweet")
+                print("- Type 'more' to see more results")
+                print("- Type 'back' to return to home screen")
+            else:
+                print("- Enter a number (1-5) to select a tweet")
+                print("- Type 'back' to return to home screen")
         
-        choice = input("> ").lower()
+            choice = input("> ").lower()
         
-        if choice == 'more' and start_position + 5 < len(unique_results):
-            start_position += 5
-            continue
-        elif choice == 'back':
-            homeScreen()
-        elif choice.isdigit() and 1 <= int(choice) <= len(current_results):
-            selected_tweet = current_results[int(choice) - 1]
-            showTweetDetails(selected_tweet[0])  # Pass tweet ID
-            continue 
-        else:
-            print("Invalid choice.")
-            continue
+            if choice == 'more' and startPosition + 5 < len(uniqueResults):
+                startPosition += 5
+                continue
+            elif choice == 'back':
+                homeScreen()
+            elif choice.isdigit() and 1 <= int(choice) <= len(currentResults):
+                selected_tweet = currentResults[int(choice) - 1]
+                showTweetDetails(selected_tweet[0])  # Pass tweet ID
+                continue 
+            else:
+                print("Invalid choice.")
+                continue
 
-
-def showTweetDetails(tweet_id):  #Raiyana##
+####Raiyana####
+def showTweetDetails(tweet_id):  
     global connection, c, loggedInUser
     
     # Get tweet details
@@ -301,10 +447,10 @@ def showTweetDetails(tweet_id):  #Raiyana##
     """
     
     c.execute(tweet_query, (tweet_id,))
-    tweet_details = c.fetchone()
+    tweetDetails = c.fetchone()
     
-    if tweet_details:
-        tid, writer_id, name, text, date, time, replies, retweets = tweet_details
+    if tweetDetails:
+        tid, writer_id, name, text, date, time, replies, retweets = tweetDetails
         
         # Display tweet information
         print(f"\nTweet by {name} on {date} at {time}")
@@ -314,9 +460,9 @@ def showTweetDetails(tweet_id):  #Raiyana##
         
         while True:  # Loop for user actions
             print("\nOptions:")
-            print("1. Reply to this tweet")
-            print("2. Retweet this tweet")
-            print("3. Back to search results")
+            print("1. Reply to this tweet (Type:'1')")
+            print("2. Retweet this tweet (Type:'2')")
+            print("3. Back to search results (Type:'3')")
             
             choice = input("> ")
             
@@ -332,7 +478,8 @@ def showTweetDetails(tweet_id):  #Raiyana##
                 print("Invalid choice. Please try again.")
 
 
-def retweet(tweet_id):  ##Raiyana##
+####Raiyana####
+def retweet(tweet_id):  
     global connection, c, loggedInUser
     
     try:
@@ -343,8 +490,16 @@ def retweet(tweet_id):  ##Raiyana##
             WHERE retweeter_id = ? AND tid = ?
         """, (loggedInUser, tweet_id))
         
-        if c.fetchone()[0] > 0:
+        if c.fetchone()[0] > 0: #if the user has already retweeted the tweet, it prints a message and returns.
+            # Update the spam flag to 1
+            c.execute('''
+                UPDATE retweets 
+                SET spam = 1
+                WHERE tid = ? AND retweeter_id = ?
+            ''', (tweet_id, loggedInUser))
+            connection.commit()
             print("You have already retweeted this tweet.")
+            print("This tweet has been marked as spam because you tried to retweet it again.")
             return
 
         # Check for potential spam (3 or more retweets in a day)
@@ -365,14 +520,14 @@ def retweet(tweet_id):  ##Raiyana##
             JOIN users u ON t.writer_id = u.usr 
             WHERE t.tid = ?
         """, (tweet_id,))
-        original_tweet = c.fetchone()
-        original_writer_id = original_tweet[2]  # Get the writer_id
+        originalTweet = c.fetchone()
+        originalWriterId = originalTweet[2]  # Get the writer_id
         
         # Insert the retweet with retweeter_id
         c.execute("""
             INSERT INTO retweets (retweeter_id, tid, writer_id, rdate, spam) 
             VALUES (?, ?, ?, ?, ?)
-        """, (loggedInUser, tweet_id, original_writer_id, current_date, is_spam))
+        """, (loggedInUser, tweet_id, originalWriterId, current_date, is_spam))
         
         connection.commit()
         
@@ -399,8 +554,8 @@ def searchUsers():
     per_page = 5  # Number of users to display per page
 
     while True:
-        # Calculate start_position for pagination
-        start_position = (page - 1) * per_page
+        # Calculate startPosition for pagination
+        startPosition = (page - 1) * per_page
 
         # SQL query to find matching users, sorted by name length
         query = """
@@ -415,11 +570,11 @@ def searchUsers():
                 LOWER(u.name) LIKE LOWER(?)
             ORDER BY 
                 (u.name = ?) DESC, name_length ASC
-            LIMIT ? start_position ?;
+            LIMIT ? startPosition ?;
         """
 
         # Execute the query with parameters for exact match prioritization and pagination
-        c.execute(query, (f"%{search_term}%", search_term, per_page, start_position))
+        c.execute(query, (f"%{search_term}%", search_term, per_page, startPosition))
         results = c.fetchall()
         print(results)
 
@@ -552,7 +707,7 @@ def showMoreTweets(user_id):
             writer_id = ?
         ORDER BY 
             tdate DESC, ttime DESC
-        LIMIT 10 start_position 3;  # Starts from the 4th tweet
+        LIMIT 10 startPosition 3;  # Starts from the 4th tweet
     """
 
     c.execute(tweets_query, (user_id,))
@@ -590,21 +745,42 @@ def composeTweet(replyTo = None):  ##Utsha##
         else:
             invalidTweet = False
 
+    #Edited by Raiyana
+    # Determine the next available tid
+    #query selects all tid values from the tweets table and orders them in ascending order.
+    c.execute("""
+               SELECT tid 
+               FROM tweets 
+               ORDER BY tid ASC
+               """)
+    #result is stored in existing_tids, which is a list of tuples, each containing a single tid.
+    existing_tids = c.fetchall()
+    
+    next_tid = 1
+    # iterates over each tid in existing_tids.
+    for (tid,) in existing_tids:
+        if tid == next_tid:  #means this ID is already taken, so next_tid is incremented by 1 to check the next number.
+            next_tid += 1
+        else:
+            break   #if the current tid is not equal to next_tid, it breaks out of the loop.
 
-    tid = str(uuid.uuid4())
+
+
     currentDate = time.strftime("%Y-%m-%d")
     currentTime = time.strftime("%H:%M:%S")
 
-    c.execute("INSERT INTO tweets VALUES (?,?,?,?,?,?);", (tid, loggedInUser, tweet, currentDate, currentTime, replyTo))
+    c.execute("INSERT INTO tweets VALUES (?,?,?,?,?,?);", (next_tid, loggedInUser, tweet, currentDate, currentTime, replyTo))
     if (hashtags != []):
         for tag in hashtags:
-            c.execute("INSERT INTO hashtag_mentions VALUES (?,?);", (tid, tag))
+            c.execute("INSERT INTO hashtag_mentions VALUES (?,?);", (next_tid, tag))
 
     print(f"Tweeted successfully: {tweet}")
     connection.commit()
-    # homeScreen()
 
-def checkRepeatedHashtags(tagList):
+
+
+
+def checkRepeatedHashtags(tagList):  #Utsha
     tagSet = set()
     for tag in tagList:
         if tag.lower() in tagSet:
