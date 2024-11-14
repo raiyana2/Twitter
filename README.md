@@ -11,13 +11,33 @@ Group member names and ccids (3-4 members)
 
 
 # Group work break-down strategy
-Please add
+Sydney: 
+Created and set up the python file with SQL communication
+Handled command-line arguments and command-line argument / database validation
+Created the initial sign-in / register / exit screen
+Programmed the sign-in and register functions, along with input validation and unique user ID assignment
+Created the home screen command loop
+
+Utsha:
+Created the ability for users to post new tweets
+Created the system to detect and store hashtags in tweets
+
+Raiyana:
+Created the system to search for tweets and hashtags
+Created the system to set spam flags for tweets
+Created retweet functionality
+
+Faiaz:
+Created the system to search for users and view extra stats of the users
+Created the pagination code used throughout the project
+Created the system to follow and unfollow users
+
 
 # Code execution guide
-Please add
+call the Python file in the linux command line as follows: python3 system.py <PATH-OF-DATABASE>
 
 # Names of anyone you have collaborated with (as much as it is allowed within the course policy) or a line saying that you did not collaborate with anyone else.  
-Please add
+None
 
 # More detail of any AI tool used.
-Please add
+None
