@@ -754,7 +754,9 @@ def followUser(follower_id, followee_id):
     global connection, c
 
     # Check if the user is trying to follow themselves
-    if follower_id == followee_id:
+    #Since loggedInUser is stored as a string and the IDs from the database are integers
+    #we convert both to strings for comparison
+    if str(follower_id) == str(followee_id):  
         print()
         print("You cannot follow yourself!")
         print()
