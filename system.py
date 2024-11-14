@@ -143,7 +143,7 @@ def homeScreen():
     currentUserInfo = c.fetchall()[0]  # the tuple of the logged in user's info
     
     print(f"\nWelcome to your home screen, {currentUserInfo[1]}!")
-    
+    currentUserID = currentUserInfo[0]
     # get user input and call associated functions
     while(1):
         showFollowedTweets()
@@ -170,7 +170,7 @@ def homeScreen():
             composeTweet()
             continue
         elif(userInput == 'followers'):
-            listFollowers()
+            listFollowers(currentUserID)
             continue
         elif(userInput == 'logout'):
             print('logging out...')
@@ -400,13 +400,15 @@ def searchTweets():
                 # startPosition = 0
                 # continue
           
+
              # Display results
             print("\nMatching tweets:")
             for i, (tid, writer_id, writer_name, text, date, time) in enumerate(currentResults, 1):
                 print(f"\n{i}. Tweet ID: {tid}")  # Added Tweet ID to display
                 print(f"   By {writer_name} on {date} at {time}")
                 print(f"   {text}")
-        
+
+
         # Show options
             print("\nOptions:")
             if startPosition + 5 < len(uniqueResults):
@@ -453,7 +455,8 @@ def showTweetDetails(tweet_id):
         tid, writer_id, name, text, date, time, replies, retweets = tweetDetails
         
         # Display tweet information
-        print(f"\nTweet by {name} on {date} at {time}")
+        print(f"\nTweet ID: {tid}")
+        print(f"Tweet by {name} on {date} at {time}")
         print(f"Text: {text}")
         print(f"Replies: {replies}")
         print(f"Retweets: {retweets}")
@@ -463,6 +466,7 @@ def showTweetDetails(tweet_id):
             print("1. Reply to this tweet (Type:'1')")
             print("2. Retweet this tweet (Type:'2')")
             print("3. Back to search results (Type:'3')")
+
             
             choice = input("> ")
             
@@ -520,14 +524,14 @@ def retweet(tweet_id):
             JOIN users u ON t.writer_id = u.usr 
             WHERE t.tid = ?
         """, (tweet_id,))
-        originalTweet = c.fetchone()
-        originalWriterId = originalTweet[2]  # Get the writer_id
+        original_tweet = c.fetchone()
+        original_writer_id = original_tweet[2]  # Get the writer_id
         
         # Insert the retweet with retweeter_id
         c.execute("""
             INSERT INTO retweets (retweeter_id, tid, writer_id, rdate, spam) 
             VALUES (?, ?, ?, ?, ?)
-        """, (loggedInUser, tweet_id, originalWriterId, current_date, is_spam))
+        """, (loggedInUser, tweet_id, original_writer_id, current_date, is_spam))
         
         connection.commit()
         
@@ -554,8 +558,10 @@ def searchUsers():
     per_page = 5  # Number of users to display per page
 
     while True:
-        # Calculate startPosition for pagination
-        startPosition = (page - 1) * per_page
+
+        # Calculate offset for pagination
+        offset = (page - 1) * per_page
+
 
         # SQL query to find matching users, sorted by name length
         query = """
@@ -570,16 +576,19 @@ def searchUsers():
                 LOWER(u.name) LIKE LOWER(?)
             ORDER BY 
                 (u.name = ?) DESC, name_length ASC
-            LIMIT ? startPosition ?;
+
+            LIMIT ? OFFSET ?;
         """
 
         # Execute the query with parameters for exact match prioritization and pagination
-        c.execute(query, (f"%{search_term}%", search_term, per_page, startPosition))
+        c.execute(query, (f"%{search_term}%", search_term, per_page, offset))
+
         results = c.fetchall()
-        print(results)
+        # print(results)
 
         if not results:
             print("No users found matching the search term.")
+            searchUsers()
             return
 
         # Display the paginated search results
@@ -604,12 +613,12 @@ def searchUsers():
         elif choice.lower() == 'next' and len(results) == per_page:
             page += 1
         elif choice.lower() == 'exit':
+            homeScreen()
             break
         else:
             print("Invalid option. Please try again.")
 
     return
-
 
 def showUserDetails(user_id):
     global connection, c, loggedInUser
@@ -678,9 +687,77 @@ def showUserDetails(user_id):
     else:
         print("User not found.")
 
+def listFollowers(user_id):
+    global connection, c, loggedInUser
+    print("\nList Followers")
+
+    page = 1  # Start at the first page
+    per_page = 5  # Number of followers to display per page
+
+    while True:
+        # Calculate offset for pagination
+        offset = (page - 1) * per_page
+
+        # SQL query to fetch followers of the logged-in user with pagination
+        followers_query = """
+            SELECT 
+                u.usr, 
+                u.name, 
+                u.email
+            FROM 
+                follows f
+            JOIN 
+                users u ON f.flwer = u.usr
+            WHERE 
+                f.flwee = ?
+            LIMIT ? OFFSET ?;
+        """
+
+        # Execute the query with pagination parameters
+        c.execute(followers_query, (loggedInUser, per_page, offset))
+        followers = c.fetchall()
+
+        if not followers:
+            print("No more followers to display.")
+            break
+
+        # Display the paginated followers
+        print("\nYour Followers:")
+        for i, follower in enumerate(followers):
+            print(f"{i + 1}. ID: {follower[0]}, Name: {follower[1]}, Email: {follower[2]}")
+
+        # Options to select a follower, see more results, or exit
+        print("\nOptions:")
+        print("1. Enter a number to select a follower and view more information.")
+        if len(followers) == per_page:
+            print("2. Type 'next' to see more followers.")
+        print("3. Type 'exit' to return to the main menu.")
+
+        choice = input("Choose an option: ").strip()
+
+        if choice.isdigit() and 1 <= int(choice) <= len(followers):
+            # Show more information about the selected follower
+            selected_follower = followers[int(choice) - 1]
+            showUserDetails(selected_follower[0])  # Pass the selected follower's ID
+        elif choice.lower() == 'next' and len(followers) == per_page:
+            page += 1
+        elif choice.lower() == 'exit':
+            break
+        else:
+            print("Invalid option. Please try again.")
+
+    return
 
 def followUser(follower_id, followee_id):
     global connection, c
+
+    # Check if the user is trying to follow themselves
+    if follower_id == followee_id:
+        print()
+        print("You cannot follow yourself!")
+        print()
+        return
+    
     try:
         # Insert the follow record
         follow_query = """
@@ -689,10 +766,13 @@ def followUser(follower_id, followee_id):
         """
         c.execute(follow_query, (follower_id, followee_id))
         connection.commit()
-        print("You are now following this user.")
+        print()
+        print("You are now following this user!")
+        print()
     except sqlite3.IntegrityError:
-        print("You are already following this user.")
-
+        print()
+        print("You are already following this user!")
+        print()
 
 def showMoreTweets(user_id):
     global connection, c
@@ -707,16 +787,21 @@ def showMoreTweets(user_id):
             writer_id = ?
         ORDER BY 
             tdate DESC, ttime DESC
-        LIMIT 10 startPosition 3;  # Starts from the 4th tweet
+        LIMIT 10 OFFSET 3;  -- Starts from the 4th tweet
+
     """
 
     c.execute(tweets_query, (user_id,))
     more_tweets = c.fetchall()
 
-    print("\nMore Tweets:")
-    for tweet in more_tweets:
-        print(f"- {tweet[0]} (Date: {tweet[1]}, Time: {tweet[2]})")
-    print()
+    # Check if there are additional tweets
+    if more_tweets:
+        print("\nMore Tweets:")
+        for tweet in more_tweets:
+            print(f"- {tweet[0]} (Date: {tweet[1]}, Time: {tweet[2]})")
+        print()
+    else:
+        print("\nNo additional tweets to display.")
 
 ###########################################
 
@@ -789,10 +874,6 @@ def checkRepeatedHashtags(tagList):  #Utsha
             tagSet.add(tag)
     return False
 
-def listFollowers():
-    global connection, c, loggedInUser
-    print('\nThis is the list followers function.')
-    return
 
 
 def main():
