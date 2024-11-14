@@ -141,7 +141,7 @@ def homeScreen():
     currentUserInfo = c.fetchall()[0]  # the tuple of the logged in user's info
     
     print(f"\nWelcome to your home screen, {currentUserInfo[1]}!")
-    
+    currentUserID = currentUserInfo[0]
     # get user input and call associated functions
     while(1):
         print("Options: search for tweets or users [search], compose a tweet [tweet], list followers [followers], logout [logout]")
@@ -163,7 +163,7 @@ def homeScreen():
             composeTweet()
             continue
         elif(userInput == 'followers'):
-            listFollowers()
+            listFollowers(currentUserID)
             continue
         elif(userInput == 'logout'):
             print('logging out...')
@@ -401,8 +401,8 @@ def searchUsers():
     per_page = 5  # Number of users to display per page
 
     while True:
-        # Calculate start_position for pagination
-        start_position = (page - 1) * per_page
+        # Calculate offset for pagination
+        offset = (page - 1) * per_page
 
         # SQL query to find matching users, sorted by name length
         query = """
@@ -417,16 +417,17 @@ def searchUsers():
                 LOWER(u.name) LIKE LOWER(?)
             ORDER BY 
                 (u.name = ?) DESC, name_length ASC
-            LIMIT ? start_position ?;
+            LIMIT ? OFFSET ?;
         """
 
         # Execute the query with parameters for exact match prioritization and pagination
-        c.execute(query, (f"%{search_term}%", search_term, per_page, start_position))
+        c.execute(query, (f"%{search_term}%", search_term, per_page, offset))
         results = c.fetchall()
-        print(results)
+        # print(results)
 
         if not results:
             print("No users found matching the search term.")
+            searchUsers()
             return
 
         # Display the paginated search results
@@ -451,12 +452,12 @@ def searchUsers():
         elif choice.lower() == 'next' and len(results) == per_page:
             page += 1
         elif choice.lower() == 'exit':
+            homeScreen()
             break
         else:
             print("Invalid option. Please try again.")
 
     return
-
 
 def showUserDetails(user_id):
     global connection, c, loggedInUser
@@ -525,9 +526,77 @@ def showUserDetails(user_id):
     else:
         print("User not found.")
 
+def listFollowers(user_id):
+    global connection, c, loggedInUser
+    print("\nList Followers")
+
+    page = 1  # Start at the first page
+    per_page = 5  # Number of followers to display per page
+
+    while True:
+        # Calculate offset for pagination
+        offset = (page - 1) * per_page
+
+        # SQL query to fetch followers of the logged-in user with pagination
+        followers_query = """
+            SELECT 
+                u.usr, 
+                u.name, 
+                u.email
+            FROM 
+                follows f
+            JOIN 
+                users u ON f.flwer = u.usr
+            WHERE 
+                f.flwee = ?
+            LIMIT ? OFFSET ?;
+        """
+
+        # Execute the query with pagination parameters
+        c.execute(followers_query, (loggedInUser, per_page, offset))
+        followers = c.fetchall()
+
+        if not followers:
+            print("No more followers to display.")
+            break
+
+        # Display the paginated followers
+        print("\nYour Followers:")
+        for i, follower in enumerate(followers):
+            print(f"{i + 1}. ID: {follower[0]}, Name: {follower[1]}, Email: {follower[2]}")
+
+        # Options to select a follower, see more results, or exit
+        print("\nOptions:")
+        print("1. Enter a number to select a follower and view more information.")
+        if len(followers) == per_page:
+            print("2. Type 'next' to see more followers.")
+        print("3. Type 'exit' to return to the main menu.")
+
+        choice = input("Choose an option: ").strip()
+
+        if choice.isdigit() and 1 <= int(choice) <= len(followers):
+            # Show more information about the selected follower
+            selected_follower = followers[int(choice) - 1]
+            showUserDetails(selected_follower[0])  # Pass the selected follower's ID
+        elif choice.lower() == 'next' and len(followers) == per_page:
+            page += 1
+        elif choice.lower() == 'exit':
+            break
+        else:
+            print("Invalid option. Please try again.")
+
+    return
 
 def followUser(follower_id, followee_id):
     global connection, c
+
+    # Check if the user is trying to follow themselves
+    if follower_id == followee_id:
+        print()
+        print("You cannot follow yourself!")
+        print()
+        return
+    
     try:
         # Insert the follow record
         follow_query = """
@@ -536,10 +605,13 @@ def followUser(follower_id, followee_id):
         """
         c.execute(follow_query, (follower_id, followee_id))
         connection.commit()
-        print("You are now following this user.")
+        print()
+        print("You are now following this user!")
+        print()
     except sqlite3.IntegrityError:
-        print("You are already following this user.")
-
+        print()
+        print("You are already following this user!")
+        print()
 
 def showMoreTweets(user_id):
     global connection, c
@@ -554,16 +626,20 @@ def showMoreTweets(user_id):
             writer_id = ?
         ORDER BY 
             tdate DESC, ttime DESC
-        LIMIT 10 start_position 3;  # Starts from the 4th tweet
+        LIMIT 10 OFFSET 3;  -- Starts from the 4th tweet
     """
 
     c.execute(tweets_query, (user_id,))
     more_tweets = c.fetchall()
 
-    print("\nMore Tweets:")
-    for tweet in more_tweets:
-        print(f"- {tweet[0]} (Date: {tweet[1]}, Time: {tweet[2]})")
-    print()
+    # Check if there are additional tweets
+    if more_tweets:
+        print("\nMore Tweets:")
+        for tweet in more_tweets:
+            print(f"- {tweet[0]} (Date: {tweet[1]}, Time: {tweet[2]})")
+        print()
+    else:
+        print("\nNo additional tweets to display.")
 
 ###########################################
 
