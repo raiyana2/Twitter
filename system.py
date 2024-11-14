@@ -601,8 +601,10 @@ def searchUsers():
         print("1. Enter a number to select a user for more information.")
         if len(results) == per_page:
             print("2. Type 'next' to see more users.")
-        print("3. Type 'exit' to return to the main menu.")
-
+            print("3. Type 'exit' to return to the homescreen.")
+        else:
+            print("2. Type 'exit' to return to the homescreen.")  # Show as option 2 when "next" is not available
+      
         choice = input("Choose an option: ").strip()
 
         if choice.isdigit() and 1 <= int(choice) <= len(results):
