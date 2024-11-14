@@ -691,10 +691,6 @@ def checkRepeatedHashtags(tagList):
             tagSet.add(tag)
     return False
 
-def listFollowers():
-    global connection, c, loggedInUser
-    print('\nThis is the list followers function.')
-    return
 
 
 def main():
