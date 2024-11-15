@@ -510,25 +510,23 @@ def retweet(tweet_id):
         # Get the original tweet details
         c.execute("""
             SELECT t.text, u.name, t.writer_id
-            FROM tweets t 
+            FROM tweets t   
             JOIN users u ON t.writer_id = u.usr 
             WHERE t.tid = ?
         """, (tweet_id,))
         original_tweet = c.fetchone()
         original_writer_id = original_tweet[2]  # Get the writer_id
         
-        # Insert the retweet with retweeter_id
+        # Insert the retweet with retweeter_id (not spam since it's first time)
+        current_date = time.strftime("%Y-%m-%d")  # Define current_date here
         c.execute("""
             INSERT INTO retweets (retweeter_id, tid, writer_id, rdate, spam) 
             VALUES (?, ?, ?, ?, ?)
-        """, (loggedInUser, tweet_id, original_writer_id, current_date, is_spam))
-        
-        connection.commit()
-        
+        """, (loggedInUser, tweet_id, original_writer_id, current_date, 0)) 
+        connection.commit()        
         print(f"You have retweeted: '{original_tweet[0]}' by {original_tweet[1]}")
         
-        if is_spam:
-            print("\nWARNING: This retweet has been marked as potential spam due to frequent retweeting.")
+        
         
   
     except Exception as e:
