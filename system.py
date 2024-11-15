@@ -314,7 +314,7 @@ def searchTweets():
     global connection, c, loggedInUser
     #the while loop Keeps prompting for new searches if no matches are founds
     while True:
-        print("\nEnter keywords to search (separate multiple keywords with spaces):")
+        print("\nEnter keywords to search (separate multiple keywords with ','):")
         print("Or type 'back' to return to home screen:")
 
         keywords_input = input("> ").strip()
@@ -322,7 +322,7 @@ def searchTweets():
         if keywords_input.lower() == 'back':
             homeScreen() # This will show the updated feed after the user returns from the search results
             
-        keywords = keywords_input.split()
+        keywords = [k.strip() for k in keywords_input.split(',')]  # Split by comma and strip each keyword
         if not keywords:
             print("No keywords entered.")
             continue
