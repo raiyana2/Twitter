@@ -795,7 +795,9 @@ def showMoreTweets(user_id):
 
 ###########################################
 
-def composeTweet(replyTo = None):  ##Utsha##
+#################Utsha's Part###################
+
+def composeTweet(replyTo = None): 
     global connection, c, loggedInUser
 
     print("Enter your tweet. Do no repeat hashtags.")
@@ -820,7 +822,6 @@ def composeTweet(replyTo = None):  ##Utsha##
         else:
             invalidTweet = False
 
-    #Edited by Raiyana
     # Determine the next available tid
     #query selects all tid values from the tweets table and orders them in ascending order.
     c.execute("""
@@ -861,10 +862,10 @@ def checkRepeatedHashtags(tagList):  #Utsha
         if tag.lower() in tagSet:
             return True
         else:
-            tagSet.add(tag)
+            tagSet.add(tag.lower())
     return False
 
-
+####################################
 
 def main():
     global connection, c
