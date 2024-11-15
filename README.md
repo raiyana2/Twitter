@@ -32,8 +32,10 @@ Raiyana:
 
 Faiaz:
 - Created the system to search for users and view extra stats of the users
+- Created the list followers functionality where the user can see the stats of the followers and follow them back
 - Created the pagination code used throughout the project
-- Created the system to follow and unfollow users
+- Created the system to follow users
+
 
 
 # Code execution guide
