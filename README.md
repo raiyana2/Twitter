@@ -20,6 +20,7 @@ Sydney:
 
 Utsha:
 - Created the ability for users to post new tweets
+- Created the ability to reply to a tweet
 - Created the system to detect and store hashtags in tweets
 
 Raiyana:
@@ -39,7 +40,7 @@ Faiaz:
 
 
 # Code execution guide
-call the Python file in the linux command line as follows: python3 system.py <PATH-OF-DATABASE>
+call the Python file in the linux command line as follows: python3 system.py &lt;PATH-OF-DATABASE&gt;
 
 # Names of anyone you have collaborated with (as much as it is allowed within the course policy) or a line saying that you did not collaborate with anyone else.  
 None
