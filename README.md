@@ -24,6 +24,7 @@ Utsha (time estimate: 7 hours):
 - Created the ability for users to post new tweets
 - Created the ability to reply to a tweet
 - Created the system to detect and store hashtags in tweets
+- Tested the code thoroughly and caught multiple bugs
 
 Raiyana (time estimate: 15 hours):
 - Created the newsfeed

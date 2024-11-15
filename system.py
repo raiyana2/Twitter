@@ -856,7 +856,7 @@ def composeTweet(replyTo = None):
 
 
 
-def checkRepeatedHashtags(tagList):  #Utsha
+def checkRepeatedHashtags(tagList):
     tagSet = set()
     for tag in tagList:
         if tag.lower() in tagSet:
