@@ -24,11 +24,19 @@ Utsha:
 - Created the system to detect and store hashtags in tweets
 
 Raiyana:
-- Created the news feed
-- Created the system to search for tweets and hashtags
+- Created the newsfeed
 - Created pagination code for Newsfeed 
-- Created the system to set spam flags for retweets
+- Created the system to search for tweets with multiple keywords and hashtags
+- Added pagination for search results
+- Implemented detailed view of tweets
+- Added reply and retweet options
+- Displayed tweet metadata (date, time, replies, retweets)
 - Created retweet functionality
+- Created the system to set spam flags for duplicate retweets
+- Managed database operations for retweets
+- Implemented tweet ID generation logic in the composeTweet()
+- Implemented navigation between different screens
+- Handled error cases and edge conditions
   
 
 Faiaz:
