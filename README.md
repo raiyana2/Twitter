@@ -23,9 +23,11 @@ Utsha:
 - Created the system to detect and store hashtags in tweets
 
 Raiyana:
+-Created the Newsfeed
 - Created the system to search for tweets and hashtags
 - Created the system to set spam flags for tweets
 - Created retweet functionality
+  
 
 Faiaz:
 - Created the system to search for users and view extra stats of the users
