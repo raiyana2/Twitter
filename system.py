@@ -64,7 +64,6 @@ def signIn():
         else:
             print('Incorrect password.')
     loggedInUser = userID
-    showFollowedTweets()
     
     return
           
@@ -142,12 +141,11 @@ def homeScreen():
     c.execute("SELECT * FROM users WHERE usr = ?;", (loggedInUser,))   #Added a comma after loggedInUser to make it a single-value tuple.  # c.execute() expects the second parameter to be a tuple when using a single value
     currentUserInfo = c.fetchall()[0]  # the tuple of the logged in user's info
     
-    print(f"\nWelcome to your home screen, {currentUserInfo[1]}!")
     currentUserID = currentUserInfo[0]
     # get user input and call associated functions
     while(1):
-        showFollowedTweets()
         print(f"\nWelcome to your home screen, {currentUserInfo[1]}!")
+        showFollowedTweets()
         print("Options: see more tweets [more], search for tweets or users [search], compose a tweet [tweet], list followers [followers], logout [logout]")
         userInput = input("> ").lower()
         if userInput == 'more':
