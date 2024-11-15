@@ -1,3 +1,22 @@
+"""
+Twitter-Like Application
+
+Key components:
+1. User Authentication (signIn, register)
+2. Tweet Management (composeTweet, retweet)
+3. Search Functionality (searchTweets, searchUsers)
+4. Feed Display (showFollowedTweets)
+
+Database Schema:
+- users: User account information
+- tweets: Tweet content and metadata
+- follows: User follow relationships
+- hashtag_mentions: Hashtag tracking
+- retweets: Retweet tracking with spam detection
+
+Collaborators: Raiyana Rahman, Utsha Samantha, Sydney Smythe, Faiaz Bin Nesar
+"""
+
 import sqlite3
 import sys
 import getpass
@@ -41,6 +60,10 @@ def loginOrRegister():
 
 # gets user's id and password, authenticates it, and signs them in
 def signIn():
+    """
+    Handles user authentication process.
+    Validates user ID and password against database.
+    """
     global connection, c, loggedInUser
     
     # enter and check username
@@ -69,6 +92,10 @@ def signIn():
           
 # allows the user to input a name, email, and phone number. then the program makes a unique id and places them in the users database
 def register():
+    """
+    Handles new user registration.
+    Validates email format, phone number, and generates unique user ID.
+    """
     global connection, c, loggedInUser
     while(1):
         newUserName = input('Please enter your preferred name: ')
@@ -137,6 +164,10 @@ def register():
 
 # you get redirected here after logging in or registering
 def homeScreen():
+    """
+    Main navigation hub after login.
+    Displays feed and handles user actions.
+    """
     global connection, c, loggedInUser
     c.execute("SELECT * FROM users WHERE usr = ?;", (loggedInUser,))   #Added a comma after loggedInUser to make it a single-value tuple.  # c.execute() expects the second parameter to be a tuple when using a single value
     currentUserInfo = c.fetchall()[0]  # the tuple of the logged in user's info
@@ -183,6 +214,11 @@ def homeScreen():
 
 ####Raiyana####
 def showMoreTweetsInFeed():
+    """
+    Implements pagination for the user's feed.
+    Shows next 5 tweets and handles user interaction with displayed tweets.
+    """
+
     global connection, c, loggedInUser
     
     query = ''' 
@@ -192,25 +228,39 @@ def showMoreTweetsInFeed():
            t.text,               -- Content of the tweet
            t.tdate,              -- Date of original tweet
            t.ttime,              -- Time of original tweet
-           r.retweeter_id,       -- ID of person who retweeted (NULL for direct tweets)
-           u2.name,              -- Name of person who retweeted (NULL for direct tweets)
-           r.rdate               -- Date of retweet (NULL for direct tweets)
+           CASE 
+               WHEN r.retweeter_id IN (SELECT flwee FROM follows WHERE flwer = ?) 
+               THEN r.retweeter_id 
+               ELSE NULL 
+           END as retweeter_id,  -- Only show retweeter if you follow them
+           CASE 
+               WHEN r.retweeter_id IN (SELECT flwee FROM follows WHERE flwer = ?) 
+               THEN u2.name 
+               ELSE NULL 
+           END as retweeter_name, -- Only show retweeter name if you follow them
+           CASE 
+               WHEN r.retweeter_id IN (SELECT flwee FROM follows WHERE flwer = ?) 
+               THEN r.rdate 
+               ELSE NULL 
+           END as retweet_date   -- Only show retweet date if you follow retweeter
     FROM tweets t
     JOIN users u1 ON t.writer_id = u1.usr
-    LEFT JOIN retweets r ON t.tid = r.tid
+    LEFT JOIN retweets r ON t.tid = r.tid 
     LEFT JOIN users u2 ON r.retweeter_id = u2.usr
-    WHERE t.writer_id IN (SELECT flwee FROM follows WHERE flwer = ?)
-       OR r.retweeter_id IN (SELECT flwee FROM follows WHERE flwer = ?)
+    WHERE 
+       t.writer_id IN (SELECT flwee FROM follows WHERE flwer = ?)     -- Show tweets from people you follow
+       OR r.retweeter_id IN (SELECT flwee FROM follows WHERE flwer = ?) -- OR retweets by people you follow
     ORDER BY 
         CASE WHEN r.rdate IS NOT NULL THEN r.rdate ELSE t.tdate END DESC,
         t.ttime DESC
-    LIMIT 5 OFFSET ?;
+    LIMIT 5 OFFSET ?    
     '''
     
     startPosition = 5  # Start from the 6th tweet since the first 5 were shown
     while True:
-        currentResults = c.execute(query, (loggedInUser, loggedInUser, startPosition)).fetchall()
-        
+        # currentResults = c.execute(query, (loggedInUser, loggedInUser, loggedInUser, loggedInUser, loggedInUser, startPosition)).fetchall()    
+        params = (loggedInUser,) * 5 + (startPosition,)
+        currentResults = c.execute(query, params).fetchall()
         if not currentResults:
             print("No more tweets to show.")
             return
@@ -259,7 +309,12 @@ def showMoreTweetsInFeed():
 
 
 #####Raiyana#######
-def showFollowedTweets():   
+def showFollowedTweets(): 
+    """
+    Displays user's feed: tweets from followed users and their retweets.
+    Shows retweet information only when the retweeter is followed.
+    All data processing is done in SQL.
+    """  
     global connection, c, loggedInUser
     
     query = ''' 
@@ -269,22 +324,36 @@ def showFollowedTweets():
            t.text,               -- Content of the tweet
            t.tdate,              -- Date of original tweet
            t.ttime,              -- Time of original tweet
-           r.retweeter_id,       -- ID of person who retweeted (NULL for direct tweets)
-           u2.name,              -- Name of person who retweeted (NULL for direct tweets)
-           r.rdate               -- Date of retweet (NULL for direct tweets)
+           CASE 
+               WHEN r.retweeter_id IN (SELECT flwee FROM follows WHERE flwer = ?) 
+               THEN r.retweeter_id 
+               ELSE NULL 
+           END as retweeter_id,  -- Only show retweeter if you follow them
+           CASE 
+               WHEN r.retweeter_id IN (SELECT flwee FROM follows WHERE flwer = ?) 
+               THEN u2.name 
+               ELSE NULL 
+           END as retweeter_name, -- Only show retweeter name if you follow them
+           CASE 
+               WHEN r.retweeter_id IN (SELECT flwee FROM follows WHERE flwer = ?) 
+               THEN r.rdate 
+               ELSE NULL 
+           END as retweet_date   -- Only show retweet date if you follow retweeter
     FROM tweets t
     JOIN users u1 ON t.writer_id = u1.usr
-    LEFT JOIN retweets r ON t.tid = r.tid
+    LEFT JOIN retweets r ON t.tid = r.tid 
     LEFT JOIN users u2 ON r.retweeter_id = u2.usr
-    WHERE t.writer_id IN (SELECT flwee FROM follows WHERE flwer = ?)
-       OR r.retweeter_id IN (SELECT flwee FROM follows WHERE flwer = ?)
+    WHERE 
+       t.writer_id IN (SELECT flwee FROM follows WHERE flwer = ?)     -- Show tweets from people you follow
+       OR r.retweeter_id IN (SELECT flwee FROM follows WHERE flwer = ?) -- OR retweets by people you follow
     ORDER BY 
         CASE WHEN r.rdate IS NOT NULL THEN r.rdate ELSE t.tdate END DESC,
         t.ttime DESC;
     '''
     
     # Execute the query and handle results
-    allResults = c.execute(query, (loggedInUser, loggedInUser)).fetchall()
+    #In the SQL query, we have five ? placeholders that need the loggedInUser value
+    allResults = c.execute(query, (loggedInUser, loggedInUser, loggedInUser, loggedInUser, loggedInUser)).fetchall()
     
     if not allResults:
         print("No tweets in your feed.")
@@ -309,6 +378,18 @@ def showFollowedTweets():
 
  ####Raiyana####
 def searchTweets(): 
+    """
+    Searches tweets based on comma-separated keywords.
+    
+    Functionality:
+    - Supports both text and hashtag searches
+    - Shows 5 results per page with pagination
+    - Allows returning to home screen
+    
+    Returns:
+        None. Displays search results or appropriate messages.
+    """
+
     global connection, c, loggedInUser
     #the while loop Keeps prompting for new searches if no matches are founds
     while True:
@@ -433,7 +514,24 @@ def searchTweets():
                 continue
 
 ####Raiyana####
-def showTweetDetails(tweet_id):  
+def showTweetDetails(tweet_id): 
+    """
+    Displays detailed information about a specific tweet.
+    Args:
+        tweet_id (int): The unique identifier of the tweet
+        
+    Displays:
+        - Tweet content
+        - Author information
+        - Date and time
+        - Reply count
+        - Retweet count
+        
+    Options:
+        1. Reply to tweet
+        2. Retweet
+        3. Return to previous screen
+    """ 
     global connection, c, loggedInUser
     
     # Get tweet details
@@ -445,6 +543,11 @@ def showTweetDetails(tweet_id):
     JOIN users u ON t.writer_id = u.usr
     WHERE t.tid = ?
     """
+    # Explanation:
+    # - Joins tweets with users to get writer information
+    # - Subquery counts replies by checking replyto_tid
+    # - Subquery counts retweets from retweets table
+    # - Results ordered by date and time for consistency
     
     c.execute(tweet_query, (tweet_id,))
     tweetDetails = c.fetchone()
@@ -482,6 +585,10 @@ def showTweetDetails(tweet_id):
 
 ####Raiyana####
 def retweet(tweet_id):  
+    """
+    Handles retweeting functionality.
+    Includes spam detection for repeated retweets.
+    """
     global connection, c, loggedInUser
     
     try:
@@ -536,6 +643,10 @@ def retweet(tweet_id):
 ########## Faiaz's Part #############
 
 def searchUsers():
+    """
+    Search for users by name.
+    Implements pagination and prioritizes exact matches.
+    """
     global connection, c, loggedInUser
     print('Search Users')
 
@@ -609,6 +720,10 @@ def searchUsers():
     return
 
 def showUserDetails(user_id):
+    """
+    Displays detailed information about a user.
+    Shows user stats and recent tweets with follow options.
+    """
     global connection, c, loggedInUser
 
     # Query to get the selected user's details
@@ -676,6 +791,10 @@ def showUserDetails(user_id):
         print("User not found.")
 
 def listFollowers(user_id):
+    """
+    Displays paginated list of user's followers with interaction options.
+    Shows 5 followers per page with detailed information.
+    """
     global connection, c, loggedInUser
     print("\nList Followers")
 
@@ -737,6 +856,11 @@ def listFollowers(user_id):
     return
 
 def followUser(follower_id, followee_id):
+    """
+    Establishes a follow relationship between users.
+    Prevents self-following and duplicate follows.
+    """
+
     global connection, c
 
     # Check if the user is trying to follow themselves
@@ -765,6 +889,10 @@ def followUser(follower_id, followee_id):
         print()
 
 def showMoreTweets(user_id):
+    """
+    Shows additional tweets from a user beyond the initial display.
+    
+    """
     global connection, c
 
     # Query to fetch more tweets beyond the initial 3
@@ -777,7 +905,8 @@ def showMoreTweets(user_id):
             writer_id = ?
         ORDER BY 
             tdate DESC, ttime DESC
-        LIMIT 10 OFFSET 3;  -- Starts from the 4th tweet
+        LIMIT -1  -- This means no limit    
+        OFFSET 3;  -- Skip the first 3 tweets that were already shown
 
     """
 
@@ -796,6 +925,10 @@ def showMoreTweets(user_id):
 ###########################################
 
 def composeTweet(replyTo = None):  ##Utsha##
+    """
+    Compose and post a new tweet.
+    Handles hashtag validation and prevents duplicate hashtags.
+    """
     global connection, c, loggedInUser
 
     print("Enter your tweet. Do no repeat hashtags.")
@@ -843,7 +976,7 @@ def composeTweet(replyTo = None):  ##Utsha##
 
     currentDate = time.strftime("%Y-%m-%d")
     currentTime = time.strftime("%H:%M:%S")
-
+    
     c.execute("INSERT INTO tweets VALUES (?,?,?,?,?,?);", (next_tid, loggedInUser, tweet, currentDate, currentTime, replyTo))
     if (hashtags != []):
         for tag in hashtags:
@@ -856,9 +989,10 @@ def composeTweet(replyTo = None):  ##Utsha##
 
 
 def checkRepeatedHashtags(tagList):  #Utsha
+    """Check for duplicate hashtags (case-insensitive)"""
     tagSet = set()
     for tag in tagList:
-        if tag.lower() in tagSet:
+        if tag.lower() in {t.lower() for t in tagSet}:  # Compare lowercase versions
             return True
         else:
             tagSet.add(tag)
@@ -867,6 +1001,10 @@ def checkRepeatedHashtags(tagList):  #Utsha
 
 
 def main():
+    """
+    Main program entry point.
+    Handles database connection and user session initialization.
+    """
     global connection, c
     if(len(sys.argv) != 2):
         print("Please enter the desired database file path when starting the program. Exiting...")
