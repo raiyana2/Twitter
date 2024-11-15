@@ -259,8 +259,7 @@ def showMoreTweetsInFeed():
     startPosition = 5  # Start from the 6th tweet since the first 5 were shown
     while True:
         # currentResults = c.execute(query, (loggedInUser, loggedInUser, loggedInUser, loggedInUser, loggedInUser, startPosition)).fetchall()    
-        params = (loggedInUser,) * 5 + (startPosition,)
-        currentResults = c.execute(query, params).fetchall()
+        currentResults = c.execute(query, (loggedInUser, loggedInUser, loggedInUser, loggedInUser, loggedInUser, startPosition)).fetchall() 
         if not currentResults:
             print("No more tweets to show.")
             return
@@ -924,7 +923,10 @@ def showMoreTweets(user_id):
 
 ###########################################
 
-def composeTweet(replyTo = None):  ##Utsha##
+
+#################Utsha's Part###################
+
+def composeTweet(replyTo = None):
     """
     Compose and post a new tweet.
     Handles hashtag validation and prevents duplicate hashtags.
@@ -953,7 +955,6 @@ def composeTweet(replyTo = None):  ##Utsha##
         else:
             invalidTweet = False
 
-    #Edited by Raiyana
     # Determine the next available tid
     #query selects all tid values from the tweets table and orders them in ascending order.
     c.execute("""
@@ -976,7 +977,7 @@ def composeTweet(replyTo = None):  ##Utsha##
 
     currentDate = time.strftime("%Y-%m-%d")
     currentTime = time.strftime("%H:%M:%S")
-    
+
     c.execute("INSERT INTO tweets VALUES (?,?,?,?,?,?);", (next_tid, loggedInUser, tweet, currentDate, currentTime, replyTo))
     if (hashtags != []):
         for tag in hashtags:
@@ -988,17 +989,18 @@ def composeTweet(replyTo = None):  ##Utsha##
 
 
 
-def checkRepeatedHashtags(tagList):  #Utsha
+
+def checkRepeatedHashtags(tagList):
     """Check for duplicate hashtags (case-insensitive)"""
     tagSet = set()
     for tag in tagList:
-        if tag.lower() in {t.lower() for t in tagSet}:  # Compare lowercase versions
+        if tag.lower() in tagSet:
             return True
         else:
-            tagSet.add(tag)
+            tagSet.add(tag.lower())
     return False
 
-
+####################################
 
 def main():
     """
