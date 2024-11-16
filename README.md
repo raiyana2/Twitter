@@ -55,7 +55,7 @@ To coordinate our work, we used a combination of GitHub, Instagram, and Google D
 # Code execution guide
 1. Clone the repository
 2. Navigate to the project directory
-3. call the Python file in the linux command line as follows: python3 system.py &lt;PATH-OF-DATABASE&gt;
+3. Call the Python file in the linux command line as follows: python3 system.py &lt;PATH-OF-DATABASE&gt;
 
 
 # Names of anyone you have collaborated with (as much as it is allowed within the course policy) or a line saying that you did not collaborate with anyone else.  
@@ -66,4 +66,29 @@ This project was developed in collaboration with:
 - Sydney Smythe
 
 # More detail of any AI tool used.
+### Claude 3.5 Sonnet (Anthropic)
+Used primarily for debugging assistance and code review:
+
+1. Debugging Support
+   - Helped identify syntax errors in SQL queries
+   - Assisted with pagination-related bugs
+   - Suggested fixes for database connection issues
+
+2. Code Review
+   - Suggested potential edge cases for testing
+   - Pointed out possible security considerations
+   - Helped identify redundant code
+
+### How AI Was Used Responsibly
+1. AI was used only for debugging and review purposes
+2. All suggestions were thoroughly reviewed before implementation
+3. Core functionality was designed and implemented by team members
+4. AI was not used for direct code generation
+5. All critical decisions were made by the team
+ 
+### Limitations and Human Oversight
+1. All database schema decisions were made by the team
+2. Core application logic was designed by team members
+3. AI suggestions were used as guidance, not direct implementation
+4. Final code review and testing were performed by team members
 
