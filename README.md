@@ -1,15 +1,15 @@
-[![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/ZQQhHp7h)
 # About
 A simple terminal app built with Python and SQLite. Users can sign up or log in, see a feed (5 tweets at a time), post with hashtags, search tweets or users, follow people, and reply or retweet. I built the feed and pagination, multi keyword and hashtag search, the tweet details view, and the reply/retweet flow with a check to stop duplicate retweets.
 
 
-# CMPUT 291 Mini Project 1 -Fall 2024
-Group member names and ccids (3-4 members)  
+# CMPUT 291 
+Group member names  
 
-* Faiaz Bin Nesar, faiazbin
-* Utsha Samanta, usamanta
-* Sydney Smythe, ssmythe
-* Raiyana Rahman, raiyana2 
+* Raiyana Rahman
+* Faiaz Bin Nesar
+* Utsha Samanta
+* Sydney Smythe
+
 
 
 # Group work break-down strategy
